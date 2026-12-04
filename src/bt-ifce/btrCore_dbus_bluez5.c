@@ -6331,7 +6331,9 @@ BtrCore_BTSetDevDataAckTimeout (
     if (lHciConList != NULL)
     {
         //get "Connected:" line
-        fgets(lcpHciConLine, BT_MAX_STR_LEN/2, lHciConList);
+        if (fgets(lcpHciConLine, BT_MAX_STR_LEN/2, lHciConList) == NULL) {
+            BTRCORELOG_ERROR("Failed to read \"Connected:\" line\n");
+        }
         //        < ACL 00:1B:66:A6:71:B8 handle 11 state 1 lm SLAVE AUTH ENCRYPT
         while(fgets(lcpHciConLine, BT_MAX_STR_LEN/2, lHciConList) != NULL)
         {
