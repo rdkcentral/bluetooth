@@ -4714,7 +4714,7 @@ BTRCore_PairDevice (
     if ((pstScannedDev->enDeviceType == enBTRCore_DC_HID_Keyboard)      ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_Mouse)         ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_MouseKeyBoard) ||
-        //(pstScannedDev->enDeviceType == enBTRCore_DC_HID_AudioRemote)   ||
+        (pstScannedDev->enDeviceType == enBTRCore_DC_HID_AudioRemote)   ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_Joystick)      ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad)) {
 

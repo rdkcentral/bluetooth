@@ -206,6 +206,61 @@ typedef enum _enBTDeviceType {
 } enBTDeviceType;
 
 /**
+ * @brief Bluetooth device appearance.
+ */
+typedef enum _enBTDeviceAppearance {
+    enBTDeviceAppearanceUknown                         = 0x0000u,
+    enBTDeviceAppearanceGenericPhone                   = 0x0040u,
+    enBTDeviceAppearanceGenericComputer                = 0x0080u,
+    enBTDeviceAppearanceGenericWatch                   = 0x00C0u,
+    enBTDeviceAppearanceSportsWatch                    = 0x00C1u,
+    enBTDeviceAppearanceGenericClock                   = 0x0100u,
+    enBTDeviceAppearanceGenericDisplay                 = 0x0140u,
+    enBTDeviceAppearanceGenericRemote                  = 0x0180u,
+    enBTDeviceAppearanceGenericRyeglasses              = 0x01C0u,
+    enBTDeviceAppearanceGenericTag                     = 0x0200u,
+    enBTDeviceAppearanceGenericKeyring                 = 0x0240u,
+    enBTDeviceAppearanceGenericMedia_player            = 0x0280u,
+    enBTDeviceAppearanceGenericBarcode_scanner         = 0x02C0u,
+    enBTDeviceAppearanceGenericThermometer             = 0x0300u,
+    enBTDeviceAppearanceThermometerEar                 = 0x0301u,
+    enBTDeviceAppearanceGenericHeartRate               = 0x0340u,
+    enBTDeviceAppearanceHeartRateBelt                  = 0x0341u,
+    enBTDeviceAppearanceGenericBloodPressure           = 0x0380u,
+    enBTDeviceAppearanceBloodPressureArm               = 0x0381u,
+    enBTDeviceAppearanceBloodPressureWrist             = 0x0382u,
+    enBTDeviceAppearanceGenericHid                     = 0x03C0u,
+    enBTDeviceAppearanceHidKeyboard                    = 0x03C1u,
+    enBTDeviceAppearanceHidMouse                       = 0x03C2u,
+    enBTDeviceAppearanceHidJoystick                    = 0x03C3u,
+    enBTDeviceAppearanceHidGamepad                     = 0x03C4u,
+    enBTDeviceAppearanceHidDigitizer_tablet            = 0x03C5u,
+    enBTDeviceAppearanceHidCard_reader                 = 0x03C6u,
+    enBTDeviceAppearanceHidDigital_pen                 = 0x03C7u,
+    enBTDeviceAppearanceHidBarcode_scanner             = 0x03C8u,
+    enBTDeviceAppearanceGenericGlucose                 = 0x0400u,
+    enBTDeviceAppearanceGenericWalking                 = 0x0440u,
+    enBTDeviceAppearanceWalkingInShoe                  = 0x0441u,
+    enBTDeviceAppearanceWalkingOnShoe                  = 0x0442u,
+    enBTDeviceAppearanceWalkingOnHip                   = 0x0443u,
+    enBTDeviceAppearanceGenericCycling                 = 0x0480u,
+    enBTDeviceAppearanceCyclingComputer                = 0x0481u,
+    enBTDeviceAppearanceCyclingSpeed                   = 0x0482u,
+    enBTDeviceAppearanceCyclingCadence                 = 0x0483u,
+    enBTDeviceAppearanceCyclingPower                   = 0x0484u,
+    enBTDeviceAppearanceCyclingSpeedCadence            = 0x0485u,
+    enBTDeviceAppearanceGenericPulseOximeter           = 0x0C40u,
+    enBTDeviceAppearancePulseOximeterFingertip         = 0x0C41u,
+    enBTDeviceAppearancePulseOximeterWrist             = 0x0C42u,
+    enBTDeviceAppearanceGenericWeight                  = 0x0C80u,
+    enBTDeviceAppearanceGenericOutdoorSports           = 0x1440u,
+    enBTDeviceAppearanceOutdoorSportsLocation          = 0x1441u,
+    enBTDeviceAppearanceOutdoorSportsLocationAndNav    = 0x1442u,
+    enBTDeviceAppearanceOutdoorSportsLocationPod       = 0x1443u,
+    enBTDeviceAppearanceOutdoorSportsLocationPodAndNav = 0x1444u,
+} enBTDeviceAppearance;
+
+/**
  * @brief Bluetooth device classes.
  *
  * This enumeration lists different bluetooth devices that represent the class of device (CoD) 

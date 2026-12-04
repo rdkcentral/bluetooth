@@ -383,6 +383,21 @@ btrCore_BTMapDevClasstoDevType (
     return lenBtDevType;
 }
 
+static enBTDeviceClass btrCore_BTMapAppearanceToClass(enBTDeviceAppearance appearance)
+{
+    switch (appearance) {
+        case enBTDeviceAppearanceUknown:
+            return enBTDCUnknown;
+        case enBTDeviceAppearanceGenericRemote:
+            return enBTDCAudioRemote;
+        default:
+            BTRCORELOG_DEBUG("Unhandled Appearance 0x%04x\n", appearance);
+            break;
+    }
+
+    return enBTDCUnknown;
+}
+
 static int
 btrCore_BTGetDevAddressFromDevPath (
     const char*     deviceIfcePath,
@@ -1516,6 +1531,9 @@ btrCore_BTParseDevice (
 
     if (strlen(apstBTDeviceInfo->pcAlias))
         strncpy(apstBTDeviceInfo->pcName, apstBTDeviceInfo->pcAlias, BT_MAX_STR_LEN-1);
+
+    if (apstBTDeviceInfo->ui32Class == enBTDCUnknown)
+        apstBTDeviceInfo->ui32Class = btrCore_BTMapAppearanceToClass(apstBTDeviceInfo->ui16Appearance);
 
     return 0;
 }
