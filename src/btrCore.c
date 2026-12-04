@@ -1751,13 +1751,14 @@ btrCore_GetDeviceInfo (
     }
 
 
-    if ((aenBTRCoreDevType == enBTRCoreLE) && (lbBatteryDevFound == TRUE)) {
+    /* if device id is on paired devices list - use it */
+    if (aBTRCoreDevId < apsthBTRCore->numOfPairedDevices) {
         ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
         lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
         lpstBTRCoreDevStInfoArr = apsthBTRCore->stKnownDevStInfoArr;
     }
     else {
-        if((aenBTRCoreDevType == enBTRCoreUnknown) && (pairedDevFound == TRUE)) {
+        if (pairedDevFound == TRUE) {
            ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
            lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
            lpstBTRCoreDevStInfoArr = apsthBTRCore->stKnownDevStInfoArr;
