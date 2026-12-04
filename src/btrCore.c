@@ -342,6 +342,8 @@ btrCore_InitDataSt (
 
     apsthBTRCore->numOfScannedDevices = 0;
     apsthBTRCore->numOfPairedDevices  = 0;
+    BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P01] init/reset hdl=%p numOfPairedDevices=%u\n",
+                     (void*)apsthBTRCore, apsthBTRCore->numOfPairedDevices);
 
     
     /* Known Devices */
@@ -1351,6 +1353,8 @@ btrCore_AddDeviceToKnownDevicesArr (
 
 
     i32KnownDevIdx = apsthBTRCore->numOfPairedDevices++;
+    BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P02] add-known hdl=%p device=%lld index=%d numOfPairedDevices=%u\n",
+                     (void*)apsthBTRCore, ltDeviceId, i32KnownDevIdx, apsthBTRCore->numOfPairedDevices);
 
     MEMCPY_S(&apsthBTRCore->stKnownDevicesArr[i32KnownDevIdx],sizeof(apsthBTRCore->stKnownDevicesArr[0]), &apsthBTRCore->stScannedDevicesArr[i32ScannedDevIdx], sizeof(stBTRCoreBTDevice));
     apsthBTRCore->stKnownDevicesArr[i32KnownDevIdx].bDeviceConnected   = apstBTDeviceInfo->bConnected;
@@ -1394,6 +1398,8 @@ btrCore_RemoveDeviceFromKnownDevicesArr (
         MEMSET_S(&apstlhBTRCore->stScannedDevStInfoArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreDevStateInfo),  0, sizeof(stBTRCoreDevStateInfo));
 
         apstlhBTRCore->numOfPairedDevices--;
+        BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P03] remove-known hdl=%p device=%lld numOfPairedDevices=%u\n",
+                         (void*)apstlhBTRCore, aBTRCoreDevId, apstlhBTRCore->numOfPairedDevices);
     }
     else {
         BTRCORELOG_ERROR ("Device %lld not found in Paired List!\n", aBTRCoreDevId);
@@ -1520,6 +1526,8 @@ btrCore_PopulateListOfPairedDevices (
         return enBTRCoreFailure;
     }
 
+    BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P04] bluez-enumeration hdl=%p adapter=%s bluezPaired=%u numOfPairedDevices=%u\n",
+                     (void*)apsthBTRCore, pAdapterPath, (unsigned int)pstBTPairedDeviceInfo->numberOfDevices, apsthBTRCore->numOfPairedDevices);
     for (j_idx = 0; j_idx < BTRCORE_MAX_NUM_BT_DEVICES; j_idx++) {
         MEMSET_S(&knownDevicesArr[j_idx], sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
     }
@@ -1527,6 +1535,8 @@ btrCore_PopulateListOfPairedDevices (
     /* Initially stBTRCoreKnownDevice List is populated from pstBTPairedDeviceInfo(bluez i/f) directly *********/  
     if (!apsthBTRCore->numOfPairedDevices) { 
         apsthBTRCore->numOfPairedDevices = pstBTPairedDeviceInfo->numberOfDevices;
+        BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P05] initial-populate hdl=%p adapter=%s numOfPairedDevices=%u\n",
+                         (void*)apsthBTRCore, pAdapterPath, apsthBTRCore->numOfPairedDevices);
         btrCore_MapKnownDeviceListFromPairedDeviceInfo (knownDevicesArr, pstBTPairedDeviceInfo); 
 
         for (i_idx = 0; i_idx < pstBTPairedDeviceInfo->numberOfDevices; i_idx++) {
@@ -1624,6 +1634,8 @@ btrCore_PopulateListOfPairedDevices (
             else {
                 count++; 
                 apsthBTRCore->numOfPairedDevices--;
+                BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P06] reconcile-remove hdl=%p device=%lld index=%u bluezPaired=%u numOfPairedDevices=%u\n",
+                                 (void*)apsthBTRCore, knownDevicesArr[i_idx].tDeviceId, (unsigned int)i_idx, (unsigned int)pstBTPairedDeviceInfo->numberOfDevices, apsthBTRCore->numOfPairedDevices);
             }
         }
         btrCore_MapKnownDeviceListFromPairedDeviceInfo (knownDevicesArr, pstBTPairedDeviceInfo);
@@ -1639,6 +1651,8 @@ btrCore_PopulateListOfPairedDevices (
                     apsthBTRCore->stKnownDevicesArr[apsthBTRCore->numOfPairedDevices].bFound             = TRUE; // Paired Now
                 }
                 apsthBTRCore->numOfPairedDevices++;
+                BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P07] reconcile-add hdl=%p device=%lld index=%u bluezPaired=%u numOfPairedDevices=%u\n",
+                                 (void*)apsthBTRCore, knownDevicesArr[i_idx].tDeviceId, (unsigned int)i_idx, (unsigned int)pstBTPairedDeviceInfo->numberOfDevices, apsthBTRCore->numOfPairedDevices);
             }
         }
     }
@@ -4875,6 +4889,8 @@ BTRCore_GetListOfPairedDevices (
 
     if (btrCore_PopulateListOfPairedDevices(pstlhBTRCore, pstlhBTRCore->curAdapterPath) == enBTRCoreSuccess) {
         pListOfDevices->numberOfDevices = pstlhBTRCore->numOfPairedDevices;
+        BTRCORELOG_INFO ("[RDKEMW-25920][CORE-P08] export-paired-list hdl=%p numberOfDevices=%d\n",
+                         (void*)pstlhBTRCore, pListOfDevices->numberOfDevices);
         g_mutex_lock(&pstlhBTRCore->batteryLevelMutex);
         for (i32DevIdx = 0; i32DevIdx < pListOfDevices->numberOfDevices; i32DevIdx++) {
             MEMCPY_S(&pListOfDevices->devices[i32DevIdx],sizeof(pListOfDevices->devices[0]), &pstlhBTRCore->stKnownDevicesArr[i32DevIdx], sizeof(stBTRCoreBTDevice));
