@@ -36,6 +36,7 @@
 #include <string.h>     //for strcnp
 #include <errno.h>      //for error numbers
 #include <stdint.h>
+#include <time.h>
 
 /* Ext lib Headers */
 #include <glib.h>
@@ -3519,6 +3520,14 @@ btrCore_BatteryLevelThread (
     return NULL;
 }
 
+static uint32_t diff_ms(struct timespec *a)
+{
+    struct timespec b;
+
+    clock_gettime(CLOCK_MONOTONIC, &b);
+    return (uint32_t)((int64_t)(b.tv_sec - a->tv_sec) * 1000 + (b.tv_nsec - a->tv_nsec) / 1000000);
+}
+
 /*  Interfaces  */
 enBTRCoreRet
 BTRCore_Init (
@@ -3526,6 +3535,8 @@ BTRCore_Init (
 ) {
     stBTRCoreHdl*   pstlhBTRCore = NULL; 
     unBTOpIfceProp  lunBtOpAdapProp;
+    struct timespec a;
+    uint32_t diff = 0;
 
 #ifdef RDK_LOGGER_ENABLED
     const char* pDebugConfig = NULL;
@@ -3610,12 +3621,25 @@ BTRCore_Init (
     pstlhBTRCore->hidNameWaitInitialized = TRUE;
 
 
-    pstlhBTRCore->curAdapterPath = BtrCore_BTGetAdapterPath(pstlhBTRCore->connHdl, NULL); //mikek hard code to default adapter for now
+    clock_gettime(CLOCK_MONOTONIC, &a);
+
+    do {
+        pstlhBTRCore->curAdapterPath = BtrCore_BTGetAdapterPath(pstlhBTRCore->connHdl, NULL); //mikek hard code to default adapter for now
+        if (pstlhBTRCore->curAdapterPath)
+            break;
+
+        usleep(100 * 1000); /* 100 ms */
+        diff = diff_ms(&a);
+        BTRCORELOG_DEBUG("waiting for hci, elapsed %u ms\n", diff);
+    } while (diff < (60 * 1000)); /* timeout after 60 seconds */
+
     if (!pstlhBTRCore->curAdapterPath) {
         BTRCORELOG_ERROR ("Failed to get BT Adapter - enBTRCoreInitFailure\n");
         BTRCore_DeInit((tBTRCoreHandle)pstlhBTRCore);
         return enBTRCoreInitFailure;
     }
+
+    BTRCORELOG_DEBUG("hci wait took %u ms\n", diff_ms(&a));
 
     lunBtOpAdapProp.enBtAdapterProp = enBTAdPropAddress;
     if (BtrCore_BTGetProp(pstlhBTRCore->connHdl,

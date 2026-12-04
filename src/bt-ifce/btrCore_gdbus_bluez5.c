@@ -520,23 +520,21 @@ btrCore_BTGetDefaultAdapterPath (
     }
 
     if (lOutObjects != NULL) {
-        while (!lbAdapterFound) {
-            GVariantIter i;
-            g_variant_iter_init(&i,lOutObjects);
-            while(g_variant_iter_next(&i, "{&o@a{sa{sv}}}", &adapter_path, &ifaces_and_properties)) {
-                GVariantIter ii;
-                memcpy(object_path, adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
-                g_variant_iter_init(&ii, ifaces_and_properties);
-                while(g_variant_iter_next(&ii, "{&s@a{sv}}", &interface_name, &properties)) {
-                    if (strncmp(interface_name, BT_DBUS_BLUEZ_ADAPTER_PATH, sizeof(BT_DBUS_BLUEZ_ADAPTER_PATH)) == 0) {
-                        pstlhBtIfce->pcBTDAdapterPath = strndup(adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
-                        lbAdapterFound = TRUE;
-                        break;
-                    }
-                    g_variant_unref(properties);
+        GVariantIter i;
+        g_variant_iter_init(&i,lOutObjects);
+        while (!lbAdapterFound && g_variant_iter_next(&i, "{&o@a{sa{sv}}}", &adapter_path, &ifaces_and_properties)) {
+            GVariantIter ii;
+            memcpy(object_path, adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
+            g_variant_iter_init(&ii, ifaces_and_properties);
+            while(g_variant_iter_next(&ii, "{&s@a{sv}}", &interface_name, &properties)) {
+                if (strncmp(interface_name, BT_DBUS_BLUEZ_ADAPTER_PATH, sizeof(BT_DBUS_BLUEZ_ADAPTER_PATH)) == 0) {
+                    pstlhBtIfce->pcBTDAdapterPath = strndup(adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
+                    lbAdapterFound = TRUE;
+                    break;
                 }
-                g_variant_unref(ifaces_and_properties);
+                g_variant_unref(properties);
             }
+            g_variant_unref(ifaces_and_properties);
         }
         g_variant_unref(lOutObjects);
     }
@@ -1686,8 +1684,13 @@ BtrCore_BTGetProp (
         }
         else if (aunBtOpIfceProp.enBtAdapterProp == enBTAdPropAddress) {
             char str[BT_MAX_STR_LEN];
+            const char* lpcAdapAddr = pstlhBtIfce->DBusAdapProxy ? bluez_adapter1_get_address(pstlhBtIfce->DBusAdapProxy) : NULL;
+            if (!lpcAdapAddr) {
+                BTRCORELOG_ERROR ("Adapter address is not available\n");
+                return -1;
+            }
             memset(str,'\0',BT_MAX_STR_LEN);
-            strncpy(str,bluez_adapter1_get_address(pstlhBtIfce->DBusAdapProxy), BT_MAX_STR_LEN - 1);
+            strncpy(str,lpcAdapAddr, BT_MAX_STR_LEN - 1);
             memcpy(apvVal, str, strlen(str) < BT_MAX_STR_LEN ? strlen(str) : BT_MAX_STR_LEN - 1);
             if (i32StoreDefAdpAddr && !pstlhBtIfce->pcBTDAdapterAddr) {
                 pstlhBtIfce->pcBTDAdapterAddr = strndup(str, strlen(str) < BT_MAX_STR_LEN ? strlen(str) : BT_MAX_STR_LEN - 1);

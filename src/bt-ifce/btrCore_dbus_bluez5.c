@@ -537,7 +537,8 @@ btrCore_BTGetDefaultAdapterPath (
         DBusMessageIter arrayElementIter;
         dbus_message_iter_recurse(&rootIter, &arrayElementIter); //assign new iterator to first element of array
 
-        while (!adapterFound) {
+        while (!adapterFound &&
+               DBUS_TYPE_DICT_ENTRY == dbus_message_iter_get_arg_type(&arrayElementIter)) {
 
             if (DBUS_TYPE_DICT_ENTRY == dbus_message_iter_get_arg_type(&arrayElementIter)) {
                 DBusMessageIter dictEntryIter;
