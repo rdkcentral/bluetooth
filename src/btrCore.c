@@ -2659,6 +2659,8 @@ btrCore_OutTask (
 
                         lenBTRCoreRet = btrCore_RemoveDeviceFromScannedDevicesArr (pstlhBTRCore, lBTRCoreDevId, &lstRemovedDevice);
 
+                        lstRemovedDevice.bFound = FALSE;
+
                         if (lenBTRCoreRet == enBTRCoreSuccess && lstRemovedDevice.tDeviceId) {
 
                             pstlhBTRCore->stDiscoveryCbInfo.type = enBTRCoreOpTypeDevice;
