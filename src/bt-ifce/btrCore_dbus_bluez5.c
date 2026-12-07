@@ -4448,6 +4448,7 @@ BtrCore_BTStartLEDiscovery (
             dbus_message_iter_close_container (&lDBusMsgIterDictStr, &lDBusMsgIterVariant);
         dbus_message_iter_close_container (&lDBusMsgIterDict, &lDBusMsgIterDictStr);
     }
+#if 0
     {
         DBusMessageIter lDBusMsgIterDictStr, lDBusMsgIterVariant, lDBusMsgIterSubArray;
         char*       lpcKey = "UUIDs";
@@ -4470,6 +4471,7 @@ BtrCore_BTStartLEDiscovery (
             dbus_message_iter_close_container (&lDBusMsgIterDictStr, &lDBusMsgIterVariant);
         dbus_message_iter_close_container (&lDBusMsgIterDict, &lDBusMsgIterDictStr);
     }
+#endif
 #if 0
     //TODO: Enable in future when you can eliminate the UUID based filter 
     //      As in my opinion filtering based on RSSI and delta of RSSI change is a better approach as compared to 
