@@ -2108,6 +2108,21 @@ btrCore_LE_GattInfoCb (
         if (aenBtOpIfceType == enBTGattService) {
             BTRCORELOG_DEBUG ("Property Changed for Gatt Service %s\n", apBtGattPath);
         }
+        else if (aenBtOpIfceType == enBTBattery)
+        {
+            BTRCORELOG_DEBUG("Property Changed for Gatt Char %s\n", apBtGattPath);
+            if ((enBTLeGattOpUnknown == aenGattOp) && lpstlhBTRCoreLe->fpcBTRCoreLeStatusUpdate)
+            {
+                /* -------------Callback to Higher Layers-------------- */
+                stBTRCoreLeGattInfo lstBtrLeInfo;
+                memset(&lstBtrLeInfo, 0, sizeof(lstBtrLeInfo));
+                lstBtrLeInfo.pui8Uuid = "00002a19-0000-1000-8000-00805f9b34fb"; /* Battery Level */
+                lstBtrLeInfo.enLeOper = enBTRCoreLEGOpReadValue;
+                lstBtrLeInfo.enLeProp = enBTRCoreLEGPropValue;
+                lstBtrLeInfo.pui8Value = (char *)apLeCbData;
+                lpstlhBTRCoreLe->fpcBTRCoreLeStatusUpdate(&lstBtrLeInfo, aBtdevAddr, lpstlhBTRCoreLe->pvBtLeStatusUserData);
+            }
+        }
         else if (aenBtOpIfceType == enBTGattCharacteristic) {
             BTRCORELOG_DEBUG("Property Changed for Gatt Char %s\n", apBtGattPath);
 

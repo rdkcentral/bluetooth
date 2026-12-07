@@ -69,6 +69,7 @@
 
 #define BT_DBUS_BLUEZ_GATT_SERVICE_PATH     "org.bluez.GattService1"
 #define BT_DBUS_BLUEZ_GATT_CHAR_PATH        "org.bluez.GattCharacteristic1"
+#define BT_DBUS_BLUEZ_BATTERY_PATH          "org.bluez.Battery1"
 #define BT_DBUS_BLUEZ_GATT_DESCRIPTOR_PATH  "org.bluez.GattDescriptor1"
 #define BT_DBUS_BLUEZ_GATT_MGR_PATH         "org.bluez.GattManager1"
 
@@ -3093,6 +3094,7 @@ BtrCore_BTInitGetConnection (
     dbus_bus_add_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_MEDIA_FOLDER_PATH "'", NULL);
     dbus_bus_add_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_LE_ADV_PATH "'", NULL);
     dbus_bus_add_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_GATT_SERVICE_PATH"'", NULL);
+    dbus_bus_add_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_BATTERY_PATH "'", NULL);
     dbus_bus_add_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_GATT_CHAR_PATH "'", NULL);
     dbus_bus_add_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_GATT_DESCRIPTOR_PATH "'", NULL);
  
@@ -3119,6 +3121,7 @@ BtrCore_BTDeInitReleaseConnection (
     dbus_connection_remove_filter(pstlhBtIfce->pDBusConn, btrCore_BTDBusConnectionFilterCb, pstlhBtIfce);
 
     dbus_bus_remove_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_GATT_DESCRIPTOR_PATH "'", NULL);
+    dbus_bus_remove_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_BATTERY_PATH "'", NULL);
     dbus_bus_remove_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_GATT_CHAR_PATH "'", NULL);
     dbus_bus_remove_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_GATT_SERVICE_PATH"'", NULL);
     dbus_bus_remove_match(pstlhBtIfce->pDBusConn, "type='signal',sender='" BT_DBUS_BLUEZ_PATH "',interface='" DBUS_INTERFACE_PROPERTIES "',member='PropertiesChanged'"",arg0='" BT_DBUS_BLUEZ_LE_ADV_PATH "'", NULL);
@@ -9109,6 +9112,54 @@ btrCore_BTDBusConnectionFilterCb (
                 /* Added propert change for GATT */
                 else if (!strcmp(lpcDBusIface, BT_DBUS_BLUEZ_GATT_SERVICE_PATH)) {
                     BTRCORELOG_INFO ("Property Changed! : %s\n", BT_DBUS_BLUEZ_GATT_SERVICE_PATH);
+                }
+                else if (!strcmp(lpcDBusIface, BT_DBUS_BLUEZ_BATTERY_PATH))
+                {
+                    BTRCORELOG_INFO("Property Changed! : %s\n", BT_DBUS_BLUEZ_BATTERY_PATH);
+                    const char *pCharIface = dbus_message_get_path(apDBusMsg);
+                    unsigned char Bval = '\0';
+                    uint8_t value[BT_MAX_GATT_OP_DATA_LEN * 2] = {'\0'};
+
+                    DBusMessageIter changedProperties;
+                    dbus_message_iter_recurse(&lDBusMsgIter, &changedProperties);
+                    do
+                    {
+                        if (dbus_message_iter_get_arg_type(&changedProperties) != DBUS_TYPE_DICT_ENTRY)
+                            continue;
+
+                        DBusMessageIter propertyIt;
+                        dbus_message_iter_recurse(&changedProperties, &propertyIt);
+                        if (dbus_message_iter_get_arg_type(&propertyIt) != DBUS_TYPE_STRING)
+                            continue;
+
+                        const char *propertyNameRef = NULL;
+                        dbus_message_iter_get_basic(&propertyIt, &propertyNameRef);
+                        if (propertyNameRef == NULL)
+                            continue;
+
+                        if (strcmp(propertyNameRef, "Percentage") == 0)
+                        {
+                            dbus_message_iter_next(&propertyIt);
+
+                            if (dbus_message_iter_get_arg_type(&propertyIt) != DBUS_TYPE_VARIANT)
+                                continue;
+
+                            DBusMessageIter Bbyte;
+                            dbus_message_iter_recurse(&propertyIt, &Bbyte);
+                            dbus_message_iter_get_basic(&Bbyte, &Bval);
+                            BTRCORELOG_DEBUG("Event - Battery Value = %d\n", Bval);
+                            int idx = 0;
+                            char hex[] = "0123456789abcdef";
+                            value[idx++] = hex[Bval >> 4];
+                            value[idx++] = hex[Bval & 0x0F];
+                            value[idx] = '\0';
+                        }
+                    } while (dbus_message_iter_next(&changedProperties));
+                    char pcAddress[18];
+                    btrCore_BTGetDevAddressFromDevPath(pCharIface, pcAddress);
+                    if (pstlhBtIfce->fpcBTLeGattPath) {
+                        pstlhBtIfce->fpcBTLeGattPath(enBTBattery, enBTLeGattOpUnknown, pCharIface, pcAddress, enBTDevStPropChanged, value, pstlhBtIfce->pcBLePathUserData);
+                    }
                 }
                 else if (!strcmp(lpcDBusIface, BT_DBUS_BLUEZ_GATT_CHAR_PATH )) {
                     BTRCORELOG_INFO ("Property Changed! : %s\n", BT_DBUS_BLUEZ_GATT_CHAR_PATH);
