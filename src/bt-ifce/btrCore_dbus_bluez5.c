@@ -5174,7 +5174,7 @@ BtrCore_BTPerformAdapterOp (
                         DBusMessageIter innerArrayIter;
                         dbus_message_iter_recurse(&dictEntryIter, &innerArrayIter);
 
-                        while (dbus_message_iter_has_next(&innerArrayIter)) {
+                        while (DBUS_TYPE_INVALID != dbus_message_iter_get_arg_type(&innerArrayIter)) {
                             if (DBUS_TYPE_DICT_ENTRY == dbus_message_iter_get_arg_type(&innerArrayIter)) {
                                 DBusMessageIter innerDictEntryIter;
                                 dbus_message_iter_recurse(&innerArrayIter,&innerDictEntryIter ); //assign new iterator to first element of
@@ -5192,7 +5192,7 @@ BtrCore_BTPerformAdapterOp (
                                     DBusMessageIter innerArrayIter2;
                                     dbus_message_iter_recurse(&innerDictEntryIter, &innerArrayIter2);
 
-                                    while (dbus_message_iter_has_next(&innerArrayIter2)) {
+                                    while (DBUS_TYPE_INVALID != dbus_message_iter_get_arg_type(&innerArrayIter2)) {
                                         if (DBUS_TYPE_DICT_ENTRY == dbus_message_iter_get_arg_type(&innerArrayIter2)) {
                                             DBusMessageIter innerDictEntryIter2;
                                             dbus_message_iter_recurse(&innerArrayIter2,&innerDictEntryIter2); //assign new iterator to first element of
@@ -5243,17 +5243,29 @@ BtrCore_BTPerformAdapterOp (
                             }
                         }
                     }
+                }
 
-                    if (!dbus_message_iter_has_next(&arrayElementIter)) {
-                        break; //check to see if end of 1st array
-                    }
-                    else {
-                        dbus_message_iter_next(&arrayElementIter);
-                    }
-                } //while loop end --used to traverse arra
-            }
+                if (!dbus_message_iter_has_next(&arrayElementIter)) {
+                    break; //check to see if end of 1st array
+                }
+                else {
+                    dbus_message_iter_next(&arrayElementIter);
+                }
+            } //while loop end --used to traverse arra
 
             dbus_message_unref(lpDBusReply);
+        }
+        else {
+            BTRCORELOG_ERROR (" failed: dbusReply: %p\n", lpDBusReply);
+            if (lpDBusReply) {
+                dbus_message_unref(lpDBusReply);
+            }
+            return -1;
+        }
+
+        if (!adapterFound) {
+            BTRCORELOG_ERROR ("Device not found\n");
+            return -1;
         }
     }
 
@@ -5309,7 +5321,7 @@ BtrCore_BTPerformAdapterOp (
                         DBusMessageIter innerArrayIter;
                         dbus_message_iter_recurse(&dictEntryIter, &innerArrayIter);
 
-                        while (dbus_message_iter_has_next(&innerArrayIter)) {
+                        while (DBUS_TYPE_INVALID != dbus_message_iter_get_arg_type(&innerArrayIter)) {
                             if (DBUS_TYPE_DICT_ENTRY == dbus_message_iter_get_arg_type(&innerArrayIter)) {
                                 DBusMessageIter innerDictEntryIter;
                                 dbus_message_iter_recurse(&innerArrayIter,&innerDictEntryIter ); //assign new iterator to first element of
@@ -5326,7 +5338,7 @@ BtrCore_BTPerformAdapterOp (
                                     DBusMessageIter innerArrayIter2;
                                     dbus_message_iter_recurse(&innerDictEntryIter, &innerArrayIter2);
 
-                                    while (dbus_message_iter_has_next(&innerArrayIter2)) {
+                                    while (DBUS_TYPE_INVALID != dbus_message_iter_get_arg_type(&innerArrayIter2)) {
                                         if (DBUS_TYPE_DICT_ENTRY == dbus_message_iter_get_arg_type(&innerArrayIter2)) {
                                             DBusMessageIter innerDictEntryIter2;
                                             dbus_message_iter_recurse(&innerArrayIter2,&innerDictEntryIter2); //assign new iterator to first element of
@@ -5334,28 +5346,27 @@ BtrCore_BTPerformAdapterOp (
                                             if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter2)) {
                                                 char *dbusObject2;
                                                 dbus_message_iter_get_basic(&innerDictEntryIter2, &dbusObject2);
-                                            }
 
-                                            ////////////// NEW 2 ////////////
-                                            dbus_message_iter_next(&innerDictEntryIter2);
-                                            DBusMessageIter innerDictEntryIter3;
-                                            char *dbusObject3;
+                                                if (strcmp(dbusObject2, "Address") == 0) {
+                                                    ////////////// NEW 2 ////////////
+                                                    dbus_message_iter_next(&innerDictEntryIter2);
+                                                    DBusMessageIter innerDictEntryIter3;
+                                                    char *dbusObject3;
 
-                                            dbus_message_iter_recurse(&innerDictEntryIter2,&innerDictEntryIter3);
-                                            if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
-                                                dbus_message_iter_get_basic(&innerDictEntryIter3, &dbusObject3);
-                                                MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
-                                                strncpy(objectData, dbusObject3, (strlen(dbusObject3) < BT_MAX_DEV_PATH_LEN) ? strlen(dbusObject3) : BT_MAX_DEV_PATH_LEN - 1);
-                                                if (strcmp(apcDevPath, objectData) == 0) {
-                                                    ++b;
-                                                    STRCPY_S(deviceObjectPath,sizeof(deviceObjectPath),adapter_path);
-                                                    adapterFound = TRUE;
+                                                    dbus_message_iter_recurse(&innerDictEntryIter2,&innerDictEntryIter3);
+                                                    if (DBUS_TYPE_STRING == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
+                                                        dbus_message_iter_get_basic(&innerDictEntryIter3, &dbusObject3);
+                                                        MEMSET_S(objectData, BT_MAX_DEV_PATH_LEN, '\0', BT_MAX_DEV_PATH_LEN);
+                                                        strncpy(objectData, dbusObject3, (strlen(dbusObject3) < BT_MAX_DEV_PATH_LEN) ? strlen(dbusObject3) : BT_MAX_DEV_PATH_LEN - 1);
+                                                        if (strcmp(apcDevPath, objectData) == 0) {
+                                                            ++b;
+                                                            STRCPY_S(deviceObjectPath,sizeof(deviceObjectPath),adapter_path);
+                                                            adapterFound = TRUE;
+                                                            break;
+                                                        }
+                                                    }
                                                     break;
                                                 }
-                                            }
-                                            else if (DBUS_TYPE_BOOLEAN == dbus_message_iter_get_arg_type(&innerDictEntryIter3)) {
-                                                bool *device_prop = FALSE;
-                                                dbus_message_iter_get_basic(&innerDictEntryIter3, &device_prop);
                                             }
                                         }
 
@@ -5377,17 +5388,29 @@ BtrCore_BTPerformAdapterOp (
                             }
                         }
                     }
+                }
 
-                    if (!dbus_message_iter_has_next(&arrayElementIter)) {
-                        break; //check to see if end of 1st array
-                    }
-                    else {
-                        dbus_message_iter_next(&arrayElementIter);
-                    }
-                }   //while loop end --used to traverse arra
-            }
+                if (!dbus_message_iter_has_next(&arrayElementIter)) {
+                    break; //check to see if end of 1st array
+                }
+                else {
+                    dbus_message_iter_next(&arrayElementIter);
+                }
+            } //while loop end --used to traverse arra
 
             dbus_message_unref(lpDBusReply);
+        }
+        else {
+            BTRCORELOG_ERROR (" failed: dbusReply: %p\n", lpDBusReply);
+            if (lpDBusReply) {
+                dbus_message_unref(lpDBusReply);
+            }
+            return -1;
+        }
+
+        if (!adapterFound) {
+            BTRCORELOG_ERROR ("Adapter not found, cannot pair!\n");
+            return -1;
         }
 
         // deviceObjectPath is an array. No need to check for NULL.
