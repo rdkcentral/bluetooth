@@ -2882,6 +2882,29 @@ btrCore_OutTask (
                             stBTRCoreBTDevice*      lpstBTRCoreBTDevice         = NULL;
                             stBTRCoreDevStateInfo*  lpstBTRCoreDevStateInfo     = NULL;
 
+                            if ((i32KnownDevIdx != -1) && (leBTDevState == enBTRCoreDevStPaired)) {
+                                enBTRCoreDeviceType  lenBTRCoreMapDevType = btrCore_MapDevClassToDevType(pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].enDeviceType);
+                                BTRCORELOG_TRACE ("DevType: %d\n",lenBTRCoreMapDevType);
+                                BTRCORELOG_TRACE ("i32KnownDevIdx = %d\n", i32KnownDevIdx);
+                                BTRCORELOG_TRACE ("leBTDevState = %d\n", leBTDevState);
+                                BTRCORELOG_TRACE ("lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = %d\n", pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState);
+                                BTRCORELOG_TRACE ("lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = %d\n", pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState);
+
+                                bTriggerDevStatusChangeCb = TRUE;
+
+                                if ((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState != enBTRCoreDevStConnected) &&
+                                    (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState != enBTRCoreDevStPlaying)) {
+                                    pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
+                                    pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = enBTRCoreDevStPaired;
+                                }
+
+                                pstlhBTRCore->stDevStatusCbInfo.isPaired = 1;
+                                lpstBTRCoreBTDevice     = &pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx];
+                                lpstBTRCoreDevStateInfo = &pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx];
+                                pstlhBTRCore->stDevStatusCbInfo.ui32VendorId  = lpstBTRCoreBTDevice->ui32ModaliasVendorId;
+                                pstlhBTRCore->stDevStatusCbInfo.ui32ProductId = lpstBTRCoreBTDevice->ui32ModaliasProductId;
+                                pstlhBTRCore->stDevStatusCbInfo.ui32DeviceId  = lpstBTRCoreBTDevice->ui32ModaliasDeviceId;
+                            } else
                             if ((i32KnownDevIdx != -1) && (leBTDevState != enBTRCoreDevStPaired)) {
                                 enBTRCoreDeviceType  lenBTRCoreMapDevType = btrCore_MapDevClassToDevType(pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].enDeviceType);
                                 BTRCORELOG_TRACE ("DevType: %d\n",lenBTRCoreMapDevType);
@@ -4675,6 +4698,7 @@ BTRCore_PairDevice (
     unBTOpIfceProp          lunBtOpAdapProp;
     int                     ispairable = 1;
     int                     PairableMode = 0;
+    int                     populatePaired = 1;
 
     /* Prevent UAF during teardown is in progress */
     BTRCORE_API_ENTER();
@@ -4698,6 +4722,18 @@ BTRCore_PairDevice (
         }
     }
 
+    for (i32LoopIdx = 0; i32LoopIdx < pstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
+        if ((pstScannedDev ? pstScannedDev->tDeviceId : aBTRCoreDevId) ==
+            pstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId) {
+            if (!pstScannedDev) {
+                pstScannedDev = &pstlhBTRCore->stKnownDevicesArr[i32LoopIdx];
+            }
+            populatePaired = 0;
+            break;
+        }
+    }
+
+    BTRCORELOG_TRACE ("aBTRCoreDevId 0x%llx, populatePaired %d\n", aBTRCoreDevId, populatePaired);
 
     if (pstScannedDev)
         pDeviceAddress  = pstScannedDev->pcDeviceAddress;
@@ -4766,8 +4802,16 @@ BTRCore_PairDevice (
         return enBTRCorePairingFailed;
     }
 
-    //Calling this api will update the KnownDevList appropriately
-    btrCore_PopulateListOfPairedDevices(pstlhBTRCore, pstlhBTRCore->curAdapterPath);
+    /*
+     * Don't call btrCore_PopulateListOfPairedDevices() when pairing with
+     * already paired device. At this point the device pairing might be removed
+     * in bluez already and the call here will remove the device from known
+     * devices array.
+     */
+    if (populatePaired) {
+        //Calling this api will update the KnownDevList appropriately
+        btrCore_PopulateListOfPairedDevices(pstlhBTRCore, pstlhBTRCore->curAdapterPath);
+    }
 
     BTRCORELOG_INFO ("Pairing Success\n");
     return enBTRCoreSuccess;
